@@ -938,7 +938,8 @@ class MainActivity : Activity(), SensorEventListener {
     /**
      * Sends the next alarm's showIntent, a PendingIntent of the app that set the alarm. From Android 14 the panel has
      * to lend its own right to start an activity (it is in front, after a tap); without it Android may drop the start.
-     * False when that app cancelled it, so the caller falls back to the Clock app's list.
+     * False when that app cancelled it or the start failed in any other way (it runs on the UI thread, where an
+     * exception would end the panel), so the caller falls back to the Clock app's list.
      */
     private fun sendAlarmShowIntent(show: android.app.PendingIntent): Boolean = try {
         if (Build.VERSION.SDK_INT >= 34) {
@@ -947,7 +948,7 @@ class MainActivity : Activity(), SensorEventListener {
             show.send(this, 0, null, null, null, null, options.toBundle())
         } else show.send()
         true
-    } catch (_: android.app.PendingIntent.CanceledException) { false }
+    } catch (_: Exception) { false } // CanceledException, or another app's intent refused (screen pinning…)
 
     inner class Bridge {
         private fun ok(key: String) = key == bridgeKey
