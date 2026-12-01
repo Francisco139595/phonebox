@@ -18,6 +18,11 @@
   weather city) and a filter over names and values. The six old section addresses, the landing page and the single
   Save are unchanged, and a save or a language change keeps your place (#967, #996,
   [Pacoaldev](https://github.com/Pacoaldev)).
+- Calendars: an event's time zone is now found whichever way the feed names it. Outlook and Exchange feeds name zones
+  the Windows way (`Eastern Standard Time`), Google and Apple feeds the IANA way (`America/New_York`), and the agent
+  only knew its own system's kind: on macOS and Linux an Outlook event, and on Windows a Google or Apple event in a
+  named zone, showed at its wall-clock time in your zone instead of being converted. A table from the Unicode CLDR
+  maps one kind to the other (#1040, report by [cdiazmo](https://github.com/cdiazmo)).
 
 ## 0.10.4 — 2026-11-30
 
