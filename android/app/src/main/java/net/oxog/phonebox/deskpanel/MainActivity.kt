@@ -51,6 +51,7 @@ import androidx.webkit.WebViewFeature
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.RejectedExecutionException
 import java.util.Locale
 
@@ -135,6 +136,9 @@ class MainActivity : Activity(), SensorEventListener {
     private val standbySilenceMs = 12_000L          // this long with no answer at all => not reachable
     private val standbyHandler = Handler(Looper.getMainLooper())
     private val standbyProbes = Executors.newSingleThreadExecutor()
+    // #1035: a minute's count of this process's open file descriptors, logged by kind as it climbs (FdCensus)
+    private val fdChecks = Executors.newSingleThreadScheduledExecutor()
+    private val fdWatch = FdCensus.Watch()
     private var standbyPowerReceiver: BroadcastReceiver? = null
     private var standbyUsbReceiver: BroadcastReceiver? = null
     private var standbyScreenReceiver: BroadcastReceiver? = null
@@ -427,7 +431,11 @@ class MainActivity : Activity(), SensorEventListener {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         link = AgentLink(this)
-        stream = AgentStream(link) { event, data ->
+        fdChecks.execute { logLastRun() }
+        fdChecks.scheduleWithFixedDelay({ checkFds() }, 1, 1, TimeUnit.MINUTES)
+        // while the agent can't be reached, the stream asks less and less often, up to every 30 s (#1035): each
+        // attempt costs a connection, and the panel's own poll still notices the computer coming back
+        stream = AgentStream(link, retryMaxMs = PANEL_STREAM_RETRY_MAX_MS) { event, data ->
             markHostAnswer()   // a beat on the live stream is proof of life too
             val js = "window.onAgentStream && window.onAgentStream(${JSONObject.quote(event)}, ${JSONObject.quote(data)})"
             runOnUiThread { if (!destroyed) web.evaluateJavascript(js, null) }
@@ -757,6 +765,31 @@ class MainActivity : Activity(), SensorEventListener {
         web.evaluateJavascript("window.onAndroidBack && window.onAndroidBack()", null)
     }
 
+    /** #1035: logs the descriptor count by kind each time it passes the next mark, and keeps the last line for [logLastRun]. */
+    private fun checkFds() {
+        try {
+            val line = fdWatch.check(FdCensus.take()) ?: return
+            Log.w("PhoneBox", "open file descriptors: $line")
+            panelPreferences.edit().putString(FD_CENSUS_KEY, "${System.currentTimeMillis()} $line").apply()
+        } catch (_: Throwable) {}
+    }
+
+    /** #1035: after a restart, says how the previous run ended and the last descriptor count it logged. */
+    private fun logLastRun() {
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                val am = getSystemService(ActivityManager::class.java)
+                am?.getHistoricalProcessExitReasons(packageName, 0, 1)?.firstOrNull()?.let {
+                    Log.i("PhoneBox", "previous run ended: reason ${it.reason}, ${it.description ?: "no description"}")
+                }
+            }
+            val saved = panelPreferences.getString(FD_CENSUS_KEY, null) ?: return
+            panelPreferences.edit().remove(FD_CENSUS_KEY).apply()
+            val at = saved.substringBefore(' ').toLongOrNull()
+            Log.i("PhoneBox", "previous run's last descriptor count${at?.let { " (" + java.util.Date(it) + ")" } ?: ""}: ${saved.substringAfter(' ')}")
+        } catch (_: Throwable) {}
+    }
+
     override fun onResume() {
         super.onResume()
         ClipboardService.sync(applicationContext) // Phone bridge: starts, stops or reconnects it to match the switch
@@ -820,6 +853,7 @@ class MainActivity : Activity(), SensorEventListener {
         standbyUsbReceiver?.let { runCatching { unregisterReceiver(it) } }
         standbyScreenReceiver?.let { runCatching { unregisterReceiver(it) } }
         standbyProbes.shutdownNow()
+        fdChecks.shutdownNow()
         dictation.cancel(0)
         sensors?.unregisterListener(this)
         stream.stop()
@@ -1221,6 +1255,9 @@ class MainActivity : Activity(), SensorEventListener {
         private val NO_STORE = mapOf("Cache-Control" to "no-store")
         private const val PANEL_HEADER = "X-PhoneBox-Panel"
         private const val TIMEOUT_HEADER = "X-PhoneBox-Timeout"
+        /** The panel stream's longest wait between failed attempts (#1035); [AgentStream] starts at 2 s and doubles. */
+        const val PANEL_STREAM_RETRY_MAX_MS = 30_000L
+        private const val FD_CENSUS_KEY = "fd-census"
         private val READ_ONLY_IMAGES = setOf("/agent/api/art", "/agent/api/controls/radio-logo", "/agent/api/apps/icon", "/agent/api/discord/img", "/agent/api/shortcuts/icon",
             "/agent/api/steam/cover", "/agent/api/wallpaper")
         private val PASSED_HEADERS = setOf("content-security-policy", "x-content-type-options")

@@ -3504,6 +3504,11 @@ function wokeUp() {
   if (anyNeeds('work') && !streaming()) loadWork();
 }
 
+// Failed polls in a row. While the agent can't be reached, the poll waits 2, 4, 8 and then 10 s between attempts instead
+// of 1 s (#1035): each attempt costs the app a connection, and 10 s is still a quick return once the computer is back.
+let pollFails = 0;
+export const pollWait = (fails) => (fails > 0 ? Math.min(10_000, 1000 * 2 ** fails) : 1000);
+
 export async function poll() {
   // a pending replay must go through even while the stream is live: the stream only sends events newer than
   // its own connect, so the poll is the only way to get the ones the restarted agent queued before it
@@ -3512,13 +3517,14 @@ export async function poll() {
     const replay = evReplay, gen = evGen;
     try {
       const s = await api('/state' + (replay ? '?ev=0' : evSeq != null ? '?ev=' + evSeq : ''));
+      pollFails = 0;
       // disarm only when this replay's own answer applied: a stale answer or a restart armed meanwhile keeps it
       // on, and so does an answer that ends before the seqs pushed out of the full buffer — the next pass gets them
       if (applyState(s, replay ? gen : null) && replay && gen === evGen) { evReplay = s.evSeq != null && s.evSeq < evDrop; evDrop = 0; if (!evReplay) evDrain(); }
     }
-    catch (_) { if (!streaming()) setOnline(false); }
-  }
-  setTimeout(poll, 1000);
+    catch (_) { if (!streaming()) { setOnline(false); pollFails++; } }
+  } else pollFails = 0; // the live stream answers
+  setTimeout(poll, pollWait(pollFails));
 }
 
 // The status pulses (session dots, OBS LED, on-air sign, dictation mic, radio equalizer) are stepped here, not by CSS animations:
