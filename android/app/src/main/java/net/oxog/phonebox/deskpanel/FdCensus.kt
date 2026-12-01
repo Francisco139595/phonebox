@@ -52,7 +52,7 @@ object FdCensus {
         private var next = FIRST_REPORT
 
         /** The summary to log for [counts], or null when the total has not reached the next mark. */
-        fun check(counts: Map<String, Int>): String? {
+        @Synchronized fun check(counts: Map<String, Int>): String? {
             val total = counts.values.sum()
             if (total < next) return null
             while (next <= total) next += REPORT_STEP

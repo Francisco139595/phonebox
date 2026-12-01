@@ -138,7 +138,6 @@ class MainActivity : Activity(), SensorEventListener {
     private val standbyProbes = Executors.newSingleThreadExecutor()
     // #1035: a minute's count of this process's open file descriptors, logged by kind as it climbs (FdCensus)
     private val fdChecks = Executors.newSingleThreadScheduledExecutor()
-    private val fdWatch = FdCensus.Watch()
     private var standbyPowerReceiver: BroadcastReceiver? = null
     private var standbyUsbReceiver: BroadcastReceiver? = null
     private var standbyScreenReceiver: BroadcastReceiver? = null
@@ -431,7 +430,7 @@ class MainActivity : Activity(), SensorEventListener {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         link = AgentLink(this)
-        fdChecks.execute { logLastRun() }
+        if (lastRunLogged.compareAndSet(false, true)) fdChecks.execute { logLastRun() } // once per process, not per activity
         fdChecks.scheduleWithFixedDelay({ checkFds() }, 1, 1, TimeUnit.MINUTES)
         // while the agent can't be reached, the stream asks less and less often, up to every 30 s (#1035): each
         // attempt costs a connection, and the panel's own poll still notices the computer coming back
@@ -1255,6 +1254,9 @@ class MainActivity : Activity(), SensorEventListener {
         private val NO_STORE = mapOf("Cache-Control" to "no-store")
         private const val PANEL_HEADER = "X-PhoneBox-Panel"
         private const val TIMEOUT_HEADER = "X-PhoneBox-Timeout"
+        /** Per process, so a recreated activity neither logs the same marks again nor eats the saved count (#1035). */
+        private val fdWatch = FdCensus.Watch()
+        private val lastRunLogged = java.util.concurrent.atomic.AtomicBoolean(false)
         /** The panel stream's longest wait between failed attempts (#1035); [AgentStream] starts at 2 s and doubles. */
         const val PANEL_STREAM_RETRY_MAX_MS = 30_000L
         private const val FD_CENSUS_KEY = "fd-census"
