@@ -430,7 +430,8 @@ class MainActivity : Activity(), SensorEventListener {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         link = AgentLink(this)
-        if (lastRunLogged.compareAndSet(false, true)) fdChecks.execute { logLastRun() } // once per process, not per activity
+        // once per process, not per activity, on a thread of its own: this activity's executor may be shut down before it runs
+        if (lastRunLogged.compareAndSet(false, true)) Thread({ logLastRun() }, "fd-last-run").apply { isDaemon = true }.start()
         fdChecks.scheduleWithFixedDelay({ checkFds() }, 1, 1, TimeUnit.MINUTES)
         // while the agent can't be reached, the stream asks less and less often, up to every 30 s (#1035): each
         // attempt costs a connection, and the panel's own poll still notices the computer coming back
@@ -764,17 +765,17 @@ class MainActivity : Activity(), SensorEventListener {
         web.evaluateJavascript("window.onAndroidBack && window.onAndroidBack()", null)
     }
 
-    /** #1035: logs the descriptor count by kind each time it passes the next mark, and keeps the last line for [logLastRun]. */
+    /** #1035: keeps every count for [logLastRun], and logs it by kind each time it passes the next mark. */
     private fun checkFds() {
         try {
-            val line = fdWatch.check(FdCensus.take()) ?: return
-            Log.w("PhoneBox", "open file descriptors: $line")
-            panelPreferences.edit().putString(FD_CENSUS_KEY, "${System.currentTimeMillis()} $line").apply()
+            val counts = FdCensus.take()
+            panelPreferences.edit().putString(FD_CENSUS_KEY, "${System.currentTimeMillis()} ${FdCensus.summary(counts)}").apply()
+            fdWatch.check(counts)?.let { Log.w("PhoneBox", "open file descriptors: $it") }
         } catch (_: Throwable) {}
     }
 
-    /** #1035: at each process start, says how the previous run ended and the last descriptor count logged (by this run
-     *  or an earlier one: it is kept until a newer count replaces it, so a start nobody captured in logcat loses nothing). */
+    /** #1035: at each process start, says how the previous run ended and the last descriptor count it measured (kept until
+     *  a newer count replaces it, about a minute into this run). */
     private fun logLastRun() {
         try {
             if (Build.VERSION.SDK_INT >= 30) {
@@ -785,7 +786,7 @@ class MainActivity : Activity(), SensorEventListener {
             }
             val saved = panelPreferences.getString(FD_CENSUS_KEY, null) ?: return
             val at = saved.substringBefore(' ').toLongOrNull()
-            Log.i("PhoneBox", "last descriptor count logged${at?.let { " (" + java.util.Date(it) + ")" } ?: ""}: ${saved.substringAfter(' ')}")
+            Log.i("PhoneBox", "last descriptor count${at?.let { " (" + java.util.Date(it) + ")" } ?: ""}: ${saved.substringAfter(' ')}")
         } catch (_: Throwable) {}
     }
 
