@@ -20,10 +20,12 @@ public sealed record GpuInfo(string Name, double? Util, double? Temp, double? Po
     double? TempMax = null, string? Driver = null);
 
 public sealed record DiskInfo(string Name, double UsedGb, double TotalGb);
+public sealed record PcFan(string Name, double Rpm);
 
 public sealed record PcSnapshot(double? Cpu, double? CpuTemp, string CpuName, double RamUsedGb, double RamTotalGb,
     GpuInfo? Gpu, double NetDownBps, double NetUpBps, IReadOnlyList<DiskInfo> Disks, long UptimeSec,
-    IReadOnlyList<GpuInfo>? Gpus = null, double? CpuPower = null, long Seq = 0, string? RunId = null);
+    IReadOnlyList<GpuInfo>? Gpus = null, double? CpuPower = null, long Seq = 0, string? RunId = null,
+    UnixSystem.LinuxBattery? Battery = null, IReadOnlyList<PcFan>? Fans = null);
 
 /// <summary>Samples CPU, RAM, network, disk and GPU metrics once a second.</summary>
 public sealed partial class SystemMonitor(ILogger<SystemMonitor> log, ConfigStore? config = null) : BackgroundService
@@ -98,7 +100,9 @@ public sealed partial class SystemMonitor(ILogger<SystemMonitor> log, ConfigStor
                 Disks: _disks,
                 UptimeSec: Environment.TickCount64 / 1000,
                 Gpus: gpus,
-                CpuPower: _cpuPower));
+                CpuPower: _cpuPower,
+                Battery: UnixSystem.Battery(),
+                Fans: UnixSystem.Fans().Select(f => new PcFan(f.Name, f.Rpm)).ToArray()));
         }
     }
 

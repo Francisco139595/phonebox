@@ -518,6 +518,13 @@ body.offline .w-media.phone-song .offline-msg { display: none; }
 
 /* ---------- metric tile ---------- */
 .w-stat { padding: clamp(5px, 9cqh, 10px) clamp(8px, 6cqw, 12px); }
+/* the computer's battery and fans: the same inset and type sizes as the stat tiles beside them */
+.w-pcbattery, .w-fans { padding: clamp(5px, 9cqh, 10px) clamp(8px, 6cqw, 12px); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.w-pcbattery .t-sub, .w-fans .meters { overflow: hidden; }
+.w-pcbattery .t-sub { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+.w-pcbattery .track { height: 6px; border-radius: 99px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.w-pcbattery .track i { display: block; height: 100%; border-radius: inherit; background: var(--ok); }
+.w-fans .meters { padding: 0; }
 .w-stat canvas { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 52%; opacity: .5; }
 .w-stat .t-val, .w-stat .t-sub { text-shadow: 0 1px 6px rgba(0, 0, 0, .9); }
 .t-label { position: relative; font-size: clamp(9px, 12cqh, 11px); letter-spacing: .14em; color: var(--c); font-weight: 700; white-space: nowrap; }

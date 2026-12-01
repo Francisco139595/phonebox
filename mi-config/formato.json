@@ -1,0 +1,396 @@
+{
+  "pages": [
+    {
+      "id": "home",
+      "title": "Home",
+      "icon": "🏠",
+      "enabled": true,
+      "widgets": [
+        {
+          "id": "clock",
+          "type": "clock",
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 4,
+          "options": {
+            "status": true,
+            "weather": true
+          }
+        },
+        {
+          "id": "media",
+          "type": "media",
+          "x": 6,
+          "y": 0,
+          "w": 6,
+          "h": 4
+        },
+        {
+          "id": "stat",
+          "type": "stat",
+          "x": 0,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "options": {
+            "metric": "cpu"
+          }
+        },
+        {
+          "id": "stat-2",
+          "type": "stat",
+          "x": 2,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "options": {
+            "metric": "gpu"
+          }
+        },
+        {
+          "id": "stat-3",
+          "type": "stat",
+          "x": 4,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "options": {
+            "metric": "ram"
+          }
+        },
+        {
+          "id": "stat-4",
+          "type": "stat",
+          "x": 6,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "options": {
+            "metric": "cputemp"
+          }
+        },
+        {
+          "id": "fans",
+          "type": "fans",
+          "x": 8,
+          "y": 4,
+          "w": 2,
+          "h": 2
+        },
+        {
+          "id": "pcbattery",
+          "type": "pcbattery",
+          "x": 10,
+          "y": 4,
+          "w": 2,
+          "h": 2
+        }
+      ]
+    },
+    {
+      "id": "ai",
+      "title": "AI quotas",
+      "icon": "✳️",
+      "enabled": true,
+      "widgets": [
+        {
+          "id": "quotas",
+          "type": "quotas",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 6,
+          "options": {
+            "rotate": true,
+            "pageSize": 2,
+            "rotateInterval": 8
+          }
+        }
+      ]
+    },
+    {
+      "id": "work",
+      "title": "Sessions",
+      "icon": "🤖",
+      "enabled": true,
+      "widgets": [
+        {
+          "id": "sessions",
+          "type": "sessions",
+          "x": 0,
+          "y": 0,
+          "w": 7,
+          "h": 6
+        },
+        {
+          "id": "github",
+          "type": "github",
+          "x": 7,
+          "y": 0,
+          "w": 5,
+          "h": 6
+        }
+      ]
+    },
+    {
+      "id": "system",
+      "title": "System",
+      "icon": "📊",
+      "enabled": true,
+      "widgets": [
+        {
+          "id": "chart",
+          "type": "chart",
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 3,
+          "options": {
+            "metrics": [
+              "cpu"
+            ]
+          }
+        },
+        {
+          "id": "chart-2",
+          "type": "chart",
+          "x": 6,
+          "y": 0,
+          "w": 6,
+          "h": 3,
+          "options": {
+            "metrics": [
+              "gpu"
+            ]
+          }
+        },
+        {
+          "id": "meters",
+          "type": "meters",
+          "x": 0,
+          "y": 3,
+          "w": 6,
+          "h": 3
+        },
+        {
+          "id": "chart-3",
+          "type": "chart",
+          "x": 6,
+          "y": 3,
+          "w": 6,
+          "h": 3,
+          "options": {
+            "metrics": [
+              "down",
+              "up"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "procs",
+      "title": "Processes",
+      "icon": "⚙️",
+      "enabled": true,
+      "widgets": [
+        {
+          "id": "processes",
+          "type": "processes",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 6
+        }
+      ]
+    },
+    {
+      "id": "deck",
+      "title": "Shortcuts",
+      "icon": "🎛️",
+      "enabled": true,
+      "widgets": [
+        {
+          "id": "shortcuts",
+          "type": "shortcuts",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 6,
+          "options": {
+            "columns": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "music",
+      "title": "Music",
+      "icon": "🎵",
+      "enabled": true,
+      "widgets": [
+        {
+          "id": "media",
+          "type": "media",
+          "x": 0,
+          "y": 0,
+          "w": 8,
+          "h": 6
+        },
+        {
+          "id": "clock",
+          "type": "clock",
+          "x": 8,
+          "y": 0,
+          "w": 4,
+          "h": 2,
+          "options": {
+            "status": false,
+            "weather": false
+          }
+        },
+        {
+          "id": "forecast",
+          "type": "forecast",
+          "x": 8,
+          "y": 2,
+          "w": 4,
+          "h": 4,
+          "options": {
+            "mode": "daily"
+          }
+        }
+      ]
+    },
+    {
+      "id": "focus",
+      "title": "Focus",
+      "icon": "🍅",
+      "enabled": false,
+      "widgets": [
+        {
+          "id": "pomodoro",
+          "type": "pomodoro",
+          "x": 0,
+          "y": 0,
+          "w": 5,
+          "h": 6
+        },
+        {
+          "id": "note",
+          "type": "note",
+          "x": 5,
+          "y": 0,
+          "w": 7,
+          "h": 4,
+          "options": {
+            "text": "Today:\n• \n• \n• "
+          }
+        },
+        {
+          "id": "clock",
+          "type": "clock",
+          "x": 5,
+          "y": 4,
+          "w": 7,
+          "h": 2,
+          "options": {
+            "status": false,
+            "weather": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "world",
+      "title": "World",
+      "icon": "🌍",
+      "enabled": false,
+      "widgets": [
+        {
+          "id": "worldclock",
+          "type": "worldclock",
+          "x": 0,
+          "y": 0,
+          "w": 12,
+          "h": 2
+        },
+        {
+          "id": "forecast",
+          "type": "forecast",
+          "x": 0,
+          "y": 2,
+          "w": 8,
+          "h": 4,
+          "options": {
+            "mode": "hourly"
+          }
+        },
+        {
+          "id": "calendar",
+          "type": "calendar",
+          "x": 8,
+          "y": 2,
+          "w": 4,
+          "h": 4
+        }
+      ]
+    }
+  ],
+  "night": {
+    "enabled": true,
+    "start": "00:30",
+    "end": "07:30",
+    "brightness": 0.02
+  },
+  "homePage": null,
+  "display": {
+    "language": "auto",
+    "showSeconds": true,
+    "weekStart": "monday",
+    "hour12": false,
+    "idleReturnSec": 90,
+    "vibrate": true,
+    "finishToast": true,
+    "finishSound": false,
+    "approvalSound": false,
+    "finishSoundVolume": 70,
+    "volumeKeys": true,
+    "standby": "off",
+    "standbyGraceSec": 30,
+    "orientation": "landscape",
+    "tabletRows": false,
+    "theme": "default",
+    "accent": "#2dd4bf",
+    "artTint": true,
+    "autoBrightness": false,
+    "nightWhenDark": false,
+    "nightWhenUnreachable": false,
+    "unreachableNightDelayMin": 5,
+    "proximityWake": true,
+    "pixelShift": false,
+    "controlsTop": false,
+    "pageBar": "dots",
+    "pageBarSide": "bottom",
+    "idleDimMin": 0,
+    "homeScreen": false,
+    "keepAwake": true,
+    "openOnConnect": true,
+    "followComputerLock": false,
+    "wakeOnUnlock": false,
+    "lockPhoneWithShortcut": false,
+    "switchCountdownSec": 3,
+    "touchGraceSec": 20,
+    "minDwellSec": 15,
+    "holdMaxMin": 30
+  },
+  "weather": {
+    "city": "Tlaquepaque",
+    "lat": 20.6412149,
+    "lon": -103.2934176,
+    "unit": "celsius",
+    "model": "",
+    "autoLocate": true
+  }
+}

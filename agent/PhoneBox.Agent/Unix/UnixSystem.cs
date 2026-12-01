@@ -7,6 +7,60 @@ namespace PhoneBox.Agent;
 /// <summary>CPU, memory and temperature readings on Linux (/proc, /sys) and macOS (Mach, sysctl, vm_stat).</summary>
 public static partial class UnixSystem
 {
+    public sealed record LinuxBattery(double Capacity, string Status, double? PowerW, double? EnergyNowWh,
+        double? EnergyFullWh, double? Health, double? RemainingHours);
+    public sealed record LinuxFan(string Name, double Rpm);
+
+    public static LinuxBattery? Battery(string root = "/sys/class/power_supply")
+    {
+        if (!OperatingSystem.IsLinux() && root == "/sys/class/power_supply") return null;
+        try
+        {
+            foreach (var dir in Directory.GetDirectories(root, "BAT*"))
+            {
+                string? Read(string n) { try { return File.ReadAllText(Path.Combine(dir, n)).Trim(); } catch { return null; } }
+                if (Read("type") != "Battery" || Read("scope") == "Device") continue;
+                double? Num(string n) => double.TryParse(Read(n), NumberStyles.Float, CultureInfo.InvariantCulture, out var x) ? x : null;
+                var capacity = Num("capacity");
+                if (capacity is null) continue;
+                var status = Read("status") ?? "Not charging";
+                var voltage = Num("voltage_now");
+                var now = Num("energy_now") is { } en ? en / 1e6 : Num("charge_now") is { } cn && voltage is { } v ? cn * v / 1e12 : (double?)null;
+                var full = Num("energy_full") is { } ef ? ef / 1e6 : Num("charge_full") is { } cf && voltage is { } vf ? cf * vf / 1e12 : (double?)null;
+                var design = Num("energy_full_design") is { } ed ? ed / 1e6 : Num("charge_full_design") is { } cd && voltage is { } vd ? cd * vd / 1e12 : (double?)null;
+                var power = Num("power_now") is { } pw ? pw / 1e6 : Num("current_now") is { } cur && voltage is { } volt ? cur * volt / 1e12 : (double?)null;
+                var health = full is > 0 && design is > 0 ? full / design : null;
+                var remaining = power is > 0.01 && now is { } n ? status == "Discharging" ? n / power : status == "Charging" && full is { } f ? Math.Max(0, f - n) / power : null : null;
+                return new(capacity.Value, status, power, now, full, health, remaining);
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    public static IReadOnlyList<LinuxFan> Fans(string root = "/sys/class/hwmon")
+    {
+        var result = new List<LinuxFan>();
+        try
+        {
+            // sorted, so fan1 stays first between reads (the directory listing order is not fixed)
+            foreach (var dir in Directory.GetDirectories(root, "hwmon*").Order(StringComparer.Ordinal))
+            {
+                string Read(string n) { try { return File.ReadAllText(Path.Combine(dir, n)).Trim(); } catch { return ""; } }
+                var hwmon = Read("name");
+                foreach (var file in Directory.GetFiles(dir, "fan*_input").Order(StringComparer.Ordinal))
+                {
+                    if (!double.TryParse(Read(Path.GetFileName(file)), NumberStyles.Float, CultureInfo.InvariantCulture, out var rpm)) continue;
+                    var stem = Path.GetFileName(file)[..^6];
+                    var label = Read(stem + "_label");
+                    result.Add(new(string.Join(" · ", new[] { hwmon, label }.Where(x => x.Length > 0)) is { Length: > 0 } name ? name : stem, rpm));
+                }
+            }
+        }
+        catch { }
+        return result;
+    }
+
     /// <summary>Cumulative CPU ticks: (idle, total). The load is the change of busy ticks over the change of total ticks.</summary>
     public static (long Idle, long Total) CpuTimes()
     {

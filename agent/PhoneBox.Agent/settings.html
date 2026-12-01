@@ -628,6 +628,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
 
       <div class="card" data-status="weather.city" data-area="data">
         <h3 data-i18n="s.weather.title">Weather</h3>
+        <div class="field"><label><input type="checkbox" data-bind="weather.autoLocate"> <span data-i18n="s.weather.autoLocate">Detect location automatically</span></label><small data-i18n="s.weather.autoLocateHint">The PC's IP address is sent to the location service to find its city.</small></div>
         <div class="field">
           <label data-i18n="s.weather.searchCity">Search for a city</label>
           <div class="row"><input type="text" id="citySearch" data-i18n-placeholder="s.weather.searchPlaceholder" placeholder="e.g. Tallinn, Berlin…" style="flex:1"><button class="btn" id="cityBtn" data-i18n="s.weather.searchBtn">Search</button></div>
@@ -4793,6 +4794,10 @@ function bindForm() {
       if (type === 'hour12') val = val === 'true' ? true : val === 'auto' ? 'auto' : false;
       if (p === 'adbPath' && val === '') val = null;
       setPath(cfg, p, val);
+      if (p === 'weather.autoLocate') {
+        ['citySearch', 'cityBtn'].forEach((id) => { $(id).disabled = !!val; });
+        document.querySelectorAll('[data-bind="weather.city"], [data-bind="weather.lat"], [data-bind="weather.lon"]').forEach((input) => { input.disabled = !!val; });
+      }
       if (p === 'libreHardwareMonitorPort') renderLhmSetup();
       $('nbv').textContent = Math.round(cfg.night.brightness * 100) + '%';
       if (p === 'charge.method') renderCharge();
@@ -4807,6 +4812,9 @@ function bindForm() {
   renderMqtt();
   renderSlack();
   renderSlackScopes();
+  const autoLocate = !!cfg.weather?.autoLocate;
+  ['citySearch', 'cityBtn'].forEach((id) => { $(id).disabled = autoLocate; });
+  document.querySelectorAll('[data-bind="weather.city"], [data-bind="weather.lat"], [data-bind="weather.lon"]').forEach((el) => { el.disabled = autoLocate; });
   renderClaudeDirs();
   renderBridge();
   renderClaudeAnswers();

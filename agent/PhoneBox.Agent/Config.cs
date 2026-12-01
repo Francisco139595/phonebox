@@ -207,6 +207,7 @@ public sealed class AgentConfig
 
 public sealed class WeatherConfig
 {
+    public bool AutoLocate { get; set; }
     public string City { get; set; } = "Tallinn";
     public double Lat { get; set; } = 59.437;
     public double Lon { get; set; } = 24.745;

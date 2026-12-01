@@ -454,6 +454,46 @@ W.meters = {
   },
 };
 
+// the computer's own battery (Linux sysfs); W.battery in pc.js is the panel phone's battery
+W.pcbattery = {
+  needs: ['state'],
+  create(box) {
+    const title = h('div', 's-head', h('span', 's-label', t('w.battery')));
+    const value = h('div', 't-val'), track = h('div', 'track', h('i'));
+    const details = h('div', 't-sub');
+    box.append(title, value, track, details);
+    return { update() {
+      const b = D.state?.pc?.battery;
+      if (!b) { value.textContent = t('w.noBattery'); track.hidden = true; details.replaceChildren(); return; }
+      track.hidden = false;
+      value.replaceChildren(h('b', null, `${Math.round(b.capacity)}`), h('small', null, '%'));
+      track.firstChild.style.width = `${Math.max(0, Math.min(100, b.capacity))}%`;
+      const st = { Charging: 'w.pcbat.charging', Discharging: 'w.pcbat.discharging', Full: 'w.pcbat.full', 'Not charging': 'w.pcbat.notCharging' }[b.status];
+      const parts = [st ? t(st) : b.status, b.powerW != null && b.powerW >= 0.05 ? `${b.powerW.toFixed(1)} W` : null,
+        b.remainingHours != null ? fmtDur(b.remainingHours * 3600000) : null,
+        b.health != null ? `${Math.round(b.health * 100)}% ${t('w.health')}` : null].filter(Boolean);
+      details.textContent = parts.join(' · ');
+    } };
+  },
+};
+
+W.fans = {
+  needs: ['state'],
+  create(box) {
+    const label = h('div', 's-head', h('span', 's-label', t('w.fans'))), first = h('div', 't-val'), list = h('div', 'meters');
+    box.append(label, first, list);
+    return { update() {
+      const fans = D.state?.pc?.fans || [];
+      if (!fans.length) { first.textContent = ''; list.replaceChildren(h('div', 'empty', t('w.noFanSensors'))); return; }
+      // the sensor's own label ("Processor Fan") reads better than the driver name in front of it
+      const nm = (f) => (f.name || 'Fan').split(' · ').pop();
+      first.replaceChildren(h('b', null, `${Math.round(fans[0].rpm)}`), h('small', null, 'RPM'));
+      list.replaceChildren(...(fans.length === 1 ? [h('div', 't-sub', nm(fans[0]))]
+        : fans.map((f) => h('div', 'meter', h('div', 'm-row', h('span', null, nm(f)), h('b', null, `${Math.round(f.rpm)} RPM`))))));
+    } };
+  },
+};
+
 W.quotas = {
   needs: ['quotas', 'tick'],
   /**
