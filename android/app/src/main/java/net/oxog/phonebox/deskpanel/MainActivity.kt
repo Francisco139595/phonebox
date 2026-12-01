@@ -773,7 +773,8 @@ class MainActivity : Activity(), SensorEventListener {
         } catch (_: Throwable) {}
     }
 
-    /** #1035: after a restart, says how the previous run ended and the last descriptor count it logged. */
+    /** #1035: at each process start, says how the previous run ended and the last descriptor count logged (by this run
+     *  or an earlier one: it is kept until a newer count replaces it, so a start nobody captured in logcat loses nothing). */
     private fun logLastRun() {
         try {
             if (Build.VERSION.SDK_INT >= 30) {
@@ -783,9 +784,8 @@ class MainActivity : Activity(), SensorEventListener {
                 }
             }
             val saved = panelPreferences.getString(FD_CENSUS_KEY, null) ?: return
-            panelPreferences.edit().remove(FD_CENSUS_KEY).apply()
             val at = saved.substringBefore(' ').toLongOrNull()
-            Log.i("PhoneBox", "previous run's last descriptor count${at?.let { " (" + java.util.Date(it) + ")" } ?: ""}: ${saved.substringAfter(' ')}")
+            Log.i("PhoneBox", "last descriptor count logged${at?.let { " (" + java.util.Date(it) + ")" } ?: ""}: ${saved.substringAfter(' ')}")
         } catch (_: Throwable) {}
     }
 

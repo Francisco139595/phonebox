@@ -12,6 +12,7 @@ test('the poll waits 2, 4, 8 and then 10 s between failed attempts', async ({ pa
 });
 
 test('an unreachable agent is asked less often, and a reachable one every second again', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
   await page.goto('/panel/');
   await expect(page.locator('#offline')).toBeHidden();
   await page.evaluate(() => {
@@ -26,19 +27,21 @@ test('an unreachable agent is asked less often, and a reachable one every second
       return demo(input, init);
     };
   });
+  await page.clock.runFor(1_000);
   await expect(page.locator('#offline')).toBeVisible();
-  // asking every second, about 9 attempts would fit in the next 9 s; backing off (2 + 4 s, then 8 s), at most 3
+  // asking every second, 30 attempts would fit in the next 30 s; backing off (2, 4, 8, 10, 10 s), at most 5
   const from = await page.evaluate(() => window.__polls.length);
-  await page.waitForTimeout(9000);
+  await page.clock.runFor(30_000);
   const whileDown = await page.evaluate(() => window.__polls.length) - from;
-  expect(whileDown).toBeGreaterThanOrEqual(1);
-  expect(whileDown).toBeLessThanOrEqual(3);
+  expect(whileDown).toBeGreaterThanOrEqual(3);
+  expect(whileDown).toBeLessThanOrEqual(5);
 
   await page.evaluate(() => { window.__down = false; });
-  await expect(page.locator('#offline')).toBeHidden({ timeout: 12_000 });
+  await page.clock.runFor(10_000); // the next attempt comes within 10 s and finds the agent
+  await expect(page.locator('#offline')).toBeHidden();
   const back = await page.evaluate(() => window.__polls.length);
-  await page.waitForTimeout(3500);
-  expect(await page.evaluate(() => window.__polls.length) - back).toBeGreaterThanOrEqual(2);
+  await page.clock.runFor(5_000);
+  expect(await page.evaluate(() => window.__polls.length) - back).toBeGreaterThanOrEqual(4);
 });
 
 test('a stream that answered starts the next outage with a fresh back-off', async ({ page }) => {

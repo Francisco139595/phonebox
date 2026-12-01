@@ -31,12 +31,11 @@ object FdCensus {
         else -> "file"
     }
 
-    /** Counts the entries of [dir] by kind; an entry that closes while it is read is skipped. */
+    /** Counts the entries of [dir] by kind; one whose link can't be read still counts, as "unknown". */
     fun take(dir: File = File("/proc/self/fd"), readLink: (String) -> String = { android.system.Os.readlink(it) }): Map<String, Int> {
         val counts = HashMap<String, Int>()
         for (name in dir.list() ?: return counts) {
-            val target = try { readLink(File(dir, name).path) } catch (_: Exception) { continue }
-            val kind = kindOf(target)
+            val kind = try { kindOf(readLink(File(dir, name).path)) } catch (_: Exception) { "unknown" }
             counts[kind] = (counts[kind] ?: 0) + 1
         }
         return counts

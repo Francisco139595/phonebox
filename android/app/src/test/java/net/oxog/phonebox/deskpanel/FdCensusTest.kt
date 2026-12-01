@@ -32,13 +32,13 @@ class FdCensusTest {
         try {
             val targets = listOf("socket:[1]", "socket:[2]", "socket:[3]", "pipe:[4]", "/data/user/0/secret-name.db", "anon_inode:[eventfd]")
             targets.forEachIndexed { i, _ -> File(dir, i.toString()).createNewFile() }
-            File(dir, "99").createNewFile() // closes while it is read: skipped
+            File(dir, "99").createNewFile() // its link can't be read: still counted, so the total isn't short
             val counts = FdCensus.take(dir) { path ->
                 targets.getOrNull(File(path).name.toInt()) ?: throw java.io.IOException("gone")
             }
-            assertEquals(mapOf("socket" to 3, "pipe" to 1, "file" to 1, "eventfd" to 1), counts)
+            assertEquals(mapOf("socket" to 3, "pipe" to 1, "file" to 1, "eventfd" to 1, "unknown" to 1), counts)
             val line = FdCensus.summary(counts)
-            assertEquals("6 (socket 3, eventfd 1, file 1, pipe 1)", line)
+            assertEquals("7 (socket 3, eventfd 1, file 1, pipe 1, unknown 1)", line)
             assertFalse(line.contains("secret"))
         } finally {
             dir.deleteRecursively()
